@@ -9,18 +9,20 @@ import numpy as np
 from . import benchmarks as bm
 
 SEED = 42
-N_ROWS = 20000
+N_ROWS = 30000
+LINKEDIN_SHARE = 0.25          # design choice, see README (lemlist volume share is 7.3%)
+ACCEPT_SCORE_SCALE = 0.5       # assumption: profile fit moves acceptance half as much as reply
 NOISE_STD = 0.6
 
 INDUSTRIES = ["Manufacturing", "SaaS", "FinTech", "E-commerce", "Healthcare"]
 SENIORITIES = ["Manager", "VP", "C-level"]
 DEPARTMENTS = ["Finance", "Sales", "Marketing", "RevOps", "IT"]
 CHANNELS = ["Email", "LinkedIn"]
-MIX = {  # population mix; channel from lemlist volume split, the rest is an assumption
+MIX = {  # population mix; all shares are assumptions
     "industry": [0.20, 0.30, 0.15, 0.20, 0.15],
     "seniority": [0.55, 0.30, 0.15],
     "department": [0.15, 0.30, 0.25, 0.10, 0.20],
-    "channel": [bm.LEMLIST["email_volume_share"], bm.LEMLIST["linkedin_volume_share"]],
+    "channel": [1 - LINKEDIN_SHARE, LINKEDIN_SHARE],
 }
 
 
@@ -81,11 +83,17 @@ def _linear_part(f):
             + np.vectorize(w["department"].get)(f["department"]))
 
 
-def _solve_intercept(z_rest, target):
+def _sig(z):
+    return 1 / (1 + np.exp(-z))
+
+
+def _solve_intercept(z_rest, target, weights=None):
+    """Bisection: weighted mean of sigmoid(a + z_rest) equals target."""
+    w = np.ones_like(z_rest) if weights is None else weights
     lo, hi = -20.0, 10.0
     for _ in range(100):
         mid = 0.5 * (lo + hi)
-        if np.mean(1 / (1 + np.exp(-(mid + z_rest)))) < target:
+        if np.sum(w * _sig(mid + z_rest)) / np.sum(w) < target:
             lo = mid
         else:
             hi = mid
@@ -93,23 +101,40 @@ def _solve_intercept(z_rest, target):
 
 
 def generate(n=N_ROWS, seed=SEED):
+    """Email: one stage, replied ~ Bern(sigmoid(a_E + f + noise)), calibrated to lemlist.
+    LinkedIn: two stages (Reachium funnel):
+        accepted ~ Bern(sigmoid(b_acc + 0.5 f + noise2)),   mean p_acc = 27.11%
+        replied  = accepted * Bern(sigmoid(b_rep + f + noise)), sum(p_acc p_rep)/sum(p_acc) = 27.55%
+    so E[replied | LinkedIn] = 27.11% x 27.55% = 7.47% (Reachium reply per sent request).
+    """
     rng = np.random.default_rng(seed)
     f = _features(n, rng)
     noise = rng.normal(0, NOISE_STD, n)
-    z_rest = _linear_part(f) + noise
-    # Calibrate one intercept per channel so the EXPECTED reply rate equals the lemlist rate.
-    intercepts = {}
-    for ch in CHANNELS:
-        m = f["channel"] == ch
-        intercepts[ch] = _solve_intercept(z_rest[m], bm.CHANNEL_RATE[ch])
-    z = z_rest + np.vectorize(intercepts.get)(f["channel"])
-    p = 1 / (1 + np.exp(-z))
-    f["replied"] = (rng.random(n) < p).astype(int)
-    return f, {"intercepts": intercepts, "p_true": p}
+    noise2 = rng.normal(0, NOISE_STD, n)
+    score = _linear_part(f)
+    z_rest = score + noise
+    em, li = f["channel"] == "Email", f["channel"] == "LinkedIn"
+    a_email = _solve_intercept(z_rest[em], bm.LEMLIST["email_reply"])
+    z_acc_rest = ACCEPT_SCORE_SCALE * score + noise2
+    b_acc = _solve_intercept(z_acc_rest[li], bm.REACHIUM["acceptance"])
+    p_acc = _sig(b_acc + z_acc_rest)
+    b_rep = _solve_intercept(z_rest[li], bm.REACHIUM["reply_of_accepted"], weights=p_acc[li])
+    p_email = _sig(a_email + z_rest)
+    p_rep = _sig(b_rep + z_rest)
+    p = np.where(em, p_email, p_acc * p_rep)
+    u1, u2 = rng.random(n), rng.random(n)
+    accepted = np.where(li, (u1 < p_acc).astype(int), -1)          # -1 = not applicable (email)
+    replied_li = (accepted == 1) & (u2 < p_rep)
+    replied_em = em & (u2 < p_email)
+    f["accepted"] = accepted
+    f["replied"] = (replied_li | replied_em).astype(int)
+    return f, {"intercepts": {"Email": a_email, "LinkedIn_accept": b_acc, "LinkedIn_reply": b_rep},
+               "p_true": p, "p_accept": np.where(li, p_acc, np.nan), "p_reply_given_accept": np.where(li, p_rep, np.nan)}
 
 
 COLUMNS = ["employees", "industry", "seniority", "department", "job_posts_90d",
-           "recent_funding", "tech_fit", "channel", "replied"]
+           "recent_funding", "tech_fit", "channel", "accepted", "replied"]
+# 'accepted' is an outcome (LinkedIn only, -1 for email); it is NOT used as a model input.
 
 
 def save_csv(d, path):
@@ -126,7 +151,7 @@ def load_csv(path):
     head, rows = rows[0], rows[1:]
     cols = {h: [r[i] for r in rows] for i, h in enumerate(head)}
     out = {c: np.array(cols[c]) for c in ["industry", "seniority", "department", "channel"]}
-    for c in ["employees", "job_posts_90d", "recent_funding", "replied"]:
+    for c in ["employees", "job_posts_90d", "recent_funding", "accepted", "replied"]:
         out[c] = np.array(cols[c], dtype=int)
     out["tech_fit"] = np.array(cols["tech_fit"], dtype=float)
     return out

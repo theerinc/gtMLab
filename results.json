@@ -1,11 +1,11 @@
 {
   "synthetic": {
-    "n": 20000,
-    "positives": 433,
-    "positive_rate": 0.02165,
-    "n_train": 13999,
-    "n_val": 6001,
-    "val_positives": 130,
+    "n": 30000,
+    "positives": 842,
+    "positive_rate": 0.028066666666666667,
+    "n_train": 20999,
+    "n_val": 9001,
+    "val_positives": 253,
     "config": {
       "hidden": 16,
       "l2": 0.001,
@@ -13,386 +13,418 @@
       "epochs": 3000,
       "n_inputs": 15
     },
-    "lr_C": 1.0,
+    "lr_C": 0.1,
     "lr_tuning_inner_split_logloss": [
       [
         0.01,
-        0.09664965195188084
+        0.11404604338758487
       ],
       [
         0.1,
-        0.09069504729630941
+        0.11004793830055246
       ],
       [
         1.0,
-        0.09048136921691528
+        0.11020377321001631
       ],
       [
         10.0,
-        0.09054915473913473
+        0.11028298414835226
       ],
       [
         100.0,
-        0.09055806457761223
+        0.11029336461856545
       ],
       [
         10000.0,
-        0.09055907132164044
+        0.11029451791752383
       ]
     ],
     "tuning_inner_split_logloss": [
       [
         4,
         0.001,
-        0.09072117025676403
+        0.11026862652710104
       ],
       [
         4,
         0.01,
-        0.10114071618535578
+        0.11881098618246211
       ],
       [
         4,
         0.03,
-        0.10463805265863636
+        0.12837629034491474
       ],
       [
         8,
         0.001,
-        0.0906027304645748
+        0.11009571994706047
       ],
       [
         8,
         0.01,
-        0.10070120092840298
+        0.11814973884547547
       ],
       [
         8,
         0.03,
-        0.1046380500086693
+        0.12837628772128695
       ],
       [
         16,
         0.001,
-        0.09046167437140291
+        0.11000446747605466
       ],
       [
         16,
         0.01,
-        0.10058448098363142
+        0.11792360551659864
       ],
       [
         16,
         0.03,
-        0.10463800972559108
+        0.12837623968982978
       ]
     ],
     "gradcheck": {
-      "relative_error": 6.200026361076404e-11,
-      "max_abs_diff": 1.5910460449131136e-11,
+      "relative_error": 6.037987188179008e-11,
+      "max_abs_diff": 1.1547471312489677e-11,
       "n_params": 273,
       "status": "PASS"
     },
     "validation_metrics": {
       "NN": {
-        "accuracy": 0.9783369438426929,
-        "log_loss": 0.0855494534743568,
-        "roc_auc": 0.8245391297511889,
-        "pr_auc": 0.18483772530144255,
-        "precision@10%": 0.11,
-        "lift@10%": 5.077769230769231
+        "accuracy": 0.9718920119986668,
+        "log_loss": 0.11004589560291235,
+        "roc_auc": 0.7957247370827617,
+        "pr_auc": 0.12985759085728465,
+        "precision@10%": 0.12222222222222222,
+        "lift@10%": 4.348309178743961
       },
       "LR": {
-        "accuracy": 0.9781703049491751,
-        "log_loss": 0.08469860037262299,
-        "roc_auc": 0.8274294773528295,
-        "pr_auc": 0.18793240639525138,
-        "precision@10%": 0.11166666666666666,
-        "lift@10%": 5.154705128205128
+        "accuracy": 0.9718920119986668,
+        "log_loss": 0.11011987665392257,
+        "roc_auc": 0.7957071158896171,
+        "pr_auc": 0.12838009324572047,
+        "precision@10%": 0.12111111111111111,
+        "lift@10%": 4.308779095300835
       }
     },
     "auc_diff_nn_minus_lr_bootstrap95": [
-      -0.006988097018748571,
-      0.0021257653641353533
+      -0.0012470719914822181,
+      0.001404665484227699
     ],
     "train_metrics": {
       "NN": {
-        "accuracy": 0.9783555968283448,
-        "log_loss": 0.08886085385415547,
-        "roc_auc": 0.8024720185219457,
-        "pr_auc": 0.12745879229670357,
-        "precision@10%": 0.10428571428571429,
-        "lift@10%": 4.818137670909948
+        "accuracy": 0.9719510452878708,
+        "log_loss": 0.10954081530203368,
+        "roc_auc": 0.8020053254629834,
+        "pr_auc": 0.12506775215666935,
+        "precision@10%": 0.13428571428571429,
+        "lift@10%": 4.787547902013097
       },
       "LR": {
-        "accuracy": 0.9783555968283448,
-        "log_loss": 0.08905034570432215,
-        "roc_auc": 0.8020288740322631,
-        "pr_auc": 0.12058567288600992,
-        "precision@10%": 0.10642857142857143,
-        "lift@10%": 4.917140499764263
+        "accuracy": 0.9719034239725701,
+        "log_loss": 0.10975318539447475,
+        "roc_auc": 0.8008351710145747,
+        "pr_auc": 0.12318647648672433,
+        "precision@10%": 0.13333333333333333,
+        "lift@10%": 4.753593661573288
       }
     },
     "nn_final_loss": {
-      "train": 0.09223407081187777,
-      "val": 0.0889226704320791
+      "train": 0.11264691584392193,
+      "val": 0.1131519961448006
     },
     "pca_explained_variance": [
-      0.959185703546533,
-      0.03635588047536864,
-      0.0024902557204918127,
-      0.0016409309585256678,
-      0.0002476881688911765
+      0.9614978128185604,
+      0.03333369643422777,
+      0.0035964860350730914,
+      0.001169638962768401,
+      0.00034063187209956106
     ],
     "permutation_importance_auc_drop": {
       "NN": {
         "log_employees": [
-          0.00794897999292471,
-          0.007228758288219436
+          0.002050609874012932,
+          0.0009860992028987825
         ],
         "job_posts_90d": [
-          0.005487074669496628,
-          0.003523230233256886
+          0.015040817912530136,
+          0.0032965163278657126
         ],
         "tech_fit": [
-          0.029950211600696906,
-          0.0074194296045594025
+          0.026336816004019326,
+          0.0024265032664459313
         ],
         "recent_funding": [
-          0.017870497752970827,
-          0.004972420951996689
+          0.005157452138128404,
+          0.0030369099485471726
         ],
         "industry": [
-          0.007409299948901271,
-          0.0037366549243598953
+          0.011608796861078064,
+          0.003246577978937791
         ],
         "seniority": [
-          0.014904157331341683,
-          0.0039014716447784282
+          0.010687027729432396,
+          0.0039995293729321426
         ],
         "department": [
-          0.02183142696172835,
-          0.00563937106400688
+          0.01635553965129912,
+          0.0035112854553576616
         ],
         "channel": [
-          0.12879381051583388,
-          0.010910720043840229
+          0.15569846795021236,
+          0.009304995391357393
         ]
       },
       "LR": {
         "log_employees": [
-          0.008567404321108984,
-          0.006248121520302921
+          0.001584777819345562,
+          0.0008365951864370303
         ],
         "job_posts_90d": [
-          0.004761736304914677,
-          0.002753892565252049
+          0.014755670861414138,
+          0.0033272953718405216
         ],
         "tech_fit": [
-          0.02933873144399467,
-          0.007780760994523208
+          0.025866691607432202,
+          0.0024600964041118145
         ],
         "recent_funding": [
-          0.017600330175700663,
-          0.005128067491220284
+          0.005086244444805743,
+          0.0029401527266980157
         ],
         "industry": [
-          0.0071666470133511795,
-          0.00402815901780489
+          0.011584036825582556,
+          0.003153666231127227
         ],
         "seniority": [
-          0.01817420698871902,
-          0.004664215462625584
+          0.011006739428639422,
+          0.004002779317105479
         ],
         "department": [
-          0.024983687748123085,
-          0.0061507485473735355
+          0.01617950845003968,
+          0.0035779699755125057
         ],
         "channel": [
-          0.13062078272604585,
-          0.010987291873190417
+          0.1570009000363266,
+          0.00926996699557105
         ]
       }
     },
     "calibration": [
       {
+        "feature": "channel",
+        "level": "Email: reply / sent",
+        "n": 22545,
+        "source": "lemlist (2025-26)",
+        "benchmark_rate": 0.014,
+        "expected_rate": 0.01400000000000001,
+        "realized_rate": 0.012730095364825904
+      },
+      {
+        "feature": "channel",
+        "level": "LinkedIn: accepted / sent",
+        "n": 7455,
+        "source": "Reachium (2025-26)",
+        "benchmark_rate": 0.2711,
+        "expected_rate": 0.27109999999999995,
+        "realized_rate": 0.2763246143527834
+      },
+      {
+        "feature": "channel",
+        "level": "LinkedIn: reply / accepted",
+        "n": 2060,
+        "source": "Reachium (2025-26)",
+        "benchmark_rate": 0.2755,
+        "expected_rate": 0.27549999999999997,
+        "realized_rate": 0.26941747572815533
+      },
+      {
+        "feature": "channel",
+        "level": "LinkedIn: reply / sent",
+        "n": 7455,
+        "source": "Reachium (2025-26)",
+        "benchmark_rate": 0.0747,
+        "expected_rate": 0.07468804999999998,
+        "realized_rate": 0.0744466800804829
+      },
+      {
         "feature": "industry",
         "level": "Manufacturing",
-        "n": 3974,
+        "n": 4502,
         "source": "B2B Data Index: manufacturing-engineering",
         "benchmark_rate": 0.026000000000000002,
-        "expected_rate": 0.016765251452350565,
-        "realized_rate": 0.017866129843985907
+        "expected_rate": 0.009754646145186558,
+        "realized_rate": 0.010439804531319414
       },
       {
         "feature": "industry",
         "level": "SaaS",
-        "n": 5963,
+        "n": 6692,
         "source": "B2B Data Index: technology-software",
         "benchmark_rate": 0.05,
-        "expected_rate": 0.02999551450154959,
-        "realized_rate": 0.02716753312091229
+        "expected_rate": 0.018703412603969804,
+        "realized_rate": 0.015242080095636582
       },
       {
         "feature": "industry",
         "level": "FinTech",
-        "n": 3000,
+        "n": 3415,
         "source": "B2B Data Index: finance-banking",
         "benchmark_rate": 0.022000000000000002,
-        "expected_rate": 0.013466361651646082,
-        "realized_rate": 0.01633333333333333
+        "expected_rate": 0.008142048717600705,
+        "realized_rate": 0.007027818448023426
       },
       {
         "feature": "industry",
         "level": "E-commerce",
-        "n": 4089,
+        "n": 4541,
         "source": "B2B Data Index: ecommerce",
         "benchmark_rate": 0.048,
-        "expected_rate": 0.02956235241080443,
-        "realized_rate": 0.024455857177794083
+        "expected_rate": 0.01805961728938683,
+        "realized_rate": 0.01607575423915437
       },
       {
         "feature": "industry",
         "level": "Healthcare",
-        "n": 2974,
+        "n": 3395,
         "source": "B2B Data Index: healthcare-medical",
         "benchmark_rate": 0.03,
-        "expected_rate": 0.0189922305961335,
-        "realized_rate": 0.01714862138533961
+        "expected_rate": 0.010821068461529425,
+        "realized_rate": 0.01207658321060383
       },
       {
         "feature": "seniority",
         "level": "Manager",
-        "n": 10988,
+        "n": 12384,
         "source": "B2B Data Index: manager",
         "benchmark_rate": 0.04,
-        "expected_rate": 0.027526949528743076,
-        "realized_rate": 0.026028394612304332
+        "expected_rate": 0.016996802134331267,
+        "realized_rate": 0.015503875968992248
       },
       {
         "feature": "seniority",
         "level": "VP",
-        "n": 6020,
+        "n": 6795,
         "source": "B2B Data Index: vp_director",
         "benchmark_rate": 0.025,
-        "expected_rate": 0.020697023937517718,
-        "realized_rate": 0.018770764119601328
+        "expected_rate": 0.012224116072724781,
+        "realized_rate": 0.01074319352465048
       },
       {
         "feature": "seniority",
         "level": "C-level",
-        "n": 2992,
+        "n": 3366,
         "source": "B2B Data Index: c_suite",
         "benchmark_rate": 0.013999999999999999,
-        "expected_rate": 0.012095118474035561,
-        "realized_rate": 0.011363636363636364
-      },
-      {
-        "feature": "channel",
-        "level": "Email",
-        "n": 18599,
-        "source": "lemlist",
-        "benchmark_rate": 0.014,
-        "expected_rate": 0.013999999999999999,
-        "realized_rate": 0.013656648206892844
-      },
-      {
-        "feature": "channel",
-        "level": "LinkedIn",
-        "n": 1401,
-        "source": "lemlist",
-        "benchmark_rate": 0.1448,
-        "expected_rate": 0.14479999999999996,
-        "realized_rate": 0.12776588151320487
+        "expected_rate": 0.006559338578216549,
+        "realized_rate": 0.006535947712418301
       }
     ],
     "instantly_reference": {
-      "email_avg_true_p": 0.014000000000000002,
-      "email_top10pct_true_p": 0.05289486624368608,
-      "email_top25pct_true_p": 0.034879667915769144
+      "email_avg_true_p": 0.01400000000000001,
+      "email_top10pct_true_p": 0.05291207171655419,
+      "email_top25pct_true_p": 0.03496882465446925
+    },
+    "reference_only_rates": {
+      "lemlist_linkedin_reply_reference_only": 0.1448,
+      "instantly_email_average_reference_only": 0.0343
+    },
+    "channel_mix": {
+      "Email": 22545,
+      "LinkedIn": 7455,
+      "linkedin_share_setting": 0.25
+    },
+    "channel_positives": {
+      "Email": 287,
+      "LinkedIn": 555
     },
     "channel_intercepts": {
-      "Email": -5.121951318394512,
-      "LinkedIn": -2.469008571942828
+      "Email": -5.117620423244164,
+      "LinkedIn_accept": -1.2921851059575635,
+      "LinkedIn_reply": -1.7638725708055576
     },
     "true_log_odds_weights": {
       "log_employees": [
-        0.177980476703247,
-        "assumed"
+        0.17880352581274092,
+        "fictional"
       ],
       "job_posts_90d": [
-        0.10018160621534933,
-        "assumed"
+        0.10075006359909387,
+        "fictional"
       ],
       "tech_fit": [
-        0.26846886611773896,
-        "assumed"
+        0.268853644300386,
+        "fictional"
       ],
       "recent_funding": [
         0.5,
-        "assumed"
+        "fictional"
       ],
       "industry=SaaS": [
         0.6788757864546127,
-        "benchmark"
+        "fictional, BDI ratio"
       ],
       "industry=FinTech": [
         -0.1711524510554483,
-        "benchmark"
+        "fictional, BDI ratio"
       ],
       "industry=E-commerce": [
         0.6359507417375787,
-        "benchmark"
+        "fictional, BDI ratio"
       ],
       "industry=Healthcare": [
         0.14721607578577967,
-        "benchmark"
+        "fictional, BDI ratio"
       ],
       "seniority=VP": [
         -0.485507815781701,
-        "benchmark"
+        "fictional, BDI ratio"
       ],
       "seniority=C-level": [
         -1.076545194639432,
-        "benchmark"
+        "fictional, BDI ratio"
       ],
       "department=Sales": [
         0.4,
-        "assumed"
+        "fictional"
       ],
       "department=Marketing": [
         0.2,
-        "assumed"
+        "fictional"
       ],
       "department=RevOps": [
         0.6,
-        "assumed"
+        "fictional"
       ],
       "department=IT": [
         -0.2,
-        "assumed"
+        "fictional"
       ],
       "channel=LinkedIn": [
-        2.652942746451684,
-        "benchmark"
+        1.7379611078711634,
+        "benchmark totals, approx."
       ]
     },
     "lr_coefficients": {
-      "log_employees": 0.26807696819218074,
-      "job_posts_90d": 0.21769506249791531,
-      "tech_fit": 0.306917678281766,
-      "recent_funding": 0.6558666269821986,
-      "industry=SaaS": 0.5006323924853057,
-      "industry=FinTech": -0.13483795577556282,
-      "industry=E-commerce": 0.35713126987172694,
-      "industry=Healthcare": 0.1258147702626717,
-      "seniority=VP": -0.4525868660809864,
-      "seniority=C-level": -0.8302662202493727,
-      "department=Sales": 0.3882631031243917,
-      "department=Marketing": 0.040674040749806614,
-      "department=RevOps": 0.44928566315615837,
-      "department=IT": -0.3797397270225562,
-      "channel=LinkedIn": 2.3052316261000514
+      "log_employees": 0.059145750650760075,
+      "job_posts_90d": 0.23193613659681778,
+      "tech_fit": 0.39163293086804263,
+      "recent_funding": 0.5508377655228169,
+      "industry=SaaS": 0.5001622143824681,
+      "industry=FinTech": -0.22816056277960106,
+      "industry=E-commerce": 0.5470891980543587,
+      "industry=Healthcare": 0.1094283665743395,
+      "seniority=VP": -0.3660124951639483,
+      "seniority=C-level": -0.73839908579661,
+      "department=Sales": 0.149273148949785,
+      "department=Marketing": 0.16013572713194676,
+      "department=RevOps": 0.5351094495206334,
+      "department=IT": -0.40082038424440614,
+      "channel=LinkedIn": 1.7210920564483791
     }
   },
   "real_x_education": {
