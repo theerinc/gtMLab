@@ -1,0 +1,167 @@
+{
+  "gradcheck": {
+    "relative_error": 1.0738793147077667e-10,
+    "max_abs_diff": 1.6085532211773668e-11,
+    "n_params": 153,
+    "status": "PASS"
+  },
+  "data": {
+    "n": 1000,
+    "positive_rate": 0.295,
+    "n_train": 699,
+    "n_val": 301,
+    "val_base_rate": 0.2956810631229236
+  },
+  "validation_metrics": {
+    "NN (2-layer, NumPy)": {
+      "accuracy": 0.760797342192691,
+      "log_loss": 0.5279530622377887,
+      "roc_auc": 0.7358490566037736,
+      "precision@10%": 0.7333333333333333
+    },
+    "Logistic Regression (sklearn)": {
+      "accuracy": 0.7674418604651163,
+      "log_loss": 0.5283986763387633,
+      "roc_auc": 0.7338350646597414,
+      "precision@10%": 0.7333333333333333
+    }
+  },
+  "train_metrics": {
+    "NN": {
+      "accuracy": 0.748211731044349,
+      "log_loss": 0.5367803125984429,
+      "roc_auc": 0.7251127434569409,
+      "precision@10%": 0.7285714285714285
+    },
+    "LR": {
+      "accuracy": 0.7367668097281831,
+      "log_loss": 0.5370289493270508,
+      "roc_auc": 0.7240394651332244,
+      "precision@10%": 0.6571428571428571
+    }
+  },
+  "nn_final_loss": {
+    "train": 0.5547346174929951,
+    "val": 0.5459073671323409
+  },
+  "pca_explained_variance": [
+    0.9256489160876052,
+    0.05997991260544379,
+    0.0122087420046638,
+    0.0015843084082101323,
+    0.0004516870480065615
+  ],
+  "permutation_importance_nn": {
+    "log_employees": [
+      0.006338774644901485,
+      0.008526929657889853
+    ],
+    "job_posts_90d": [
+      0.0336151155395379,
+      0.01088188873594955
+    ],
+    "tech_fit": [
+      0.03803794784820866,
+      0.012594026600393295
+    ],
+    "recent_funding": [
+      0.010894106423574362,
+      0.007519911205199112
+    ],
+    "industry": [
+      0.015383188467246183,
+      0.011352053221005404
+    ],
+    "seniority": [
+      0.026910642357430636,
+      0.010365624164345643
+    ],
+    "department": [
+      0.03767489930040285,
+      0.01816847323786067
+    ],
+    "channel": [
+      0.009786410854356647,
+      0.009658551933131787
+    ]
+  },
+  "permutation_importance_lr": {
+    "log_employees": [
+      0.008755564977740077,
+      0.006323489973674101
+    ],
+    "job_posts_90d": [
+      0.035782806868772506,
+      0.010026241461372706
+    ],
+    "tech_fit": [
+      0.03681100275598899,
+      0.010964008575776684
+    ],
+    "recent_funding": [
+      0.011993852024591916,
+      0.007876401544321931
+    ],
+    "industry": [
+      0.01800402798388808,
+      0.01106348327077621
+    ],
+    "seniority": [
+      0.03534025863896543,
+      0.011086380066344902
+    ],
+    "department": [
+      0.048174157303370775,
+      0.01841073703793985
+    ],
+    "channel": [
+      0.013920394318422718,
+      0.011202747052984815
+    ]
+  },
+  "true_linear_weights_std_scale": {
+    "log_employees": 0.19926114861510627,
+    "job_posts_90d": 0.14863644055109165,
+    "tech_fit": 0.27640193608062025,
+    "recent_funding": 0.7,
+    "industry=SaaS": 0.9,
+    "industry=FinTech": 0.7,
+    "industry=E-commerce": 0.4,
+    "industry=Healthcare": 0.1,
+    "seniority=VP": 0.8,
+    "seniority=C-level": 0.6,
+    "department=Sales": 0.6,
+    "department=Marketing": 0.3,
+    "department=RevOps": 0.9,
+    "department=IT": -0.2,
+    "channel=LinkedIn": 0.3,
+    "channel=Referral": 1.0,
+    "channel=Event": 0.5
+  },
+  "lr_coefficients": {
+    "log_employees": 0.15302305525624532,
+    "job_posts_90d": 0.2653084390491596,
+    "tech_fit": 0.29564494571427474,
+    "recent_funding": 0.6086782391114844,
+    "industry=SaaS": 0.49656026685673593,
+    "industry=FinTech": -0.16412635188754868,
+    "industry=E-commerce": 0.10965244272046233,
+    "industry=Healthcare": -0.061178528026710845,
+    "seniority=VP": 0.6339085980984681,
+    "seniority=C-level": 0.47289836016414116,
+    "department=Sales": 1.1320064592047578,
+    "department=Marketing": 0.29242429356868993,
+    "department=RevOps": 0.8232285086529825,
+    "department=IT": 0.04529727686013812,
+    "channel=LinkedIn": 0.40550590983593,
+    "channel=Referral": 0.8707957646793192,
+    "channel=Event": -0.12075130030000665
+  },
+  "config": {
+    "n_hidden": 8,
+    "lr": 0.3,
+    "epochs": 1500,
+    "l2": 0.01,
+    "split_seed": 7
+  }
+}
