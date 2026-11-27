@@ -64,7 +64,7 @@ def backward(params, cache, y, l2=0.0):
     return {"W1": dW1, "b1": db1, "W2": dW2, "b2": db2}
 
 
-def train_gd(params, Xtr, ytr, Xva, yva, lr=0.5, epochs=2000, l2=1e-3):
+def train_gd(params, Xtr, ytr, Xva, yva, lr=0.5, epochs=2000, l2=1e-3, record=True):
     """Full-batch GD. Records the flattened parameter vector at every step."""
     snaps = [flatten(params).copy()]
     tr_hist, va_hist = [loss(params, Xtr, ytr, l2)], [loss(params, Xva, yva, l2)]
@@ -73,7 +73,8 @@ def train_gd(params, Xtr, ytr, Xva, yva, lr=0.5, epochs=2000, l2=1e-3):
         g = backward(params, cache, ytr, l2)
         for k in KEYS:
             params[k] = params[k] - lr * g[k]
-        snaps.append(flatten(params).copy())
-        tr_hist.append(loss(params, Xtr, ytr, l2))
-        va_hist.append(loss(params, Xva, yva, l2))
+        if record:
+            snaps.append(flatten(params).copy())
+            tr_hist.append(loss(params, Xtr, ytr, l2))
+            va_hist.append(loss(params, Xva, yva, l2))
     return params, np.array(snaps), np.array(tr_hist), np.array(va_hist)

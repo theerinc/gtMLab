@@ -1,147 +1,142 @@
-"""Tek komutla her seyi uretir / Builds everything with one command: python main.py"""
-import json, os
+"""Tek komut / one command: python main.py
+1) SYNTHETIC B2B outbound data calibrated to public benchmarks -> figures/
+2) Real-data check on X Education Leads.csv (if data/real/Leads.csv exists) -> figures/real/
+"""
+import json, os, sys
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from sklearn.linear_model import LogisticRegression
 
-from src import data, nn, gradcheck, landscape, metrics
+from src import data, benchmarks as bm, experiment, real_data
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-FIG = os.path.join(ROOT, "figures"); os.makedirs(FIG, exist_ok=True)
-os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
-N_HIDDEN, LR, EPOCHS, L2, SPLIT_SEED = 8, 0.3, 1500, 1e-2, 7
+FIG = os.path.join(ROOT, "figures")
+REAL_CSV = os.path.join(ROOT, "data", "real", "Leads.csv")
+
+
+def importance_plot(pi, path, title, top=None):
+    g = sorted(pi["NN"], key=lambda k: -max(pi["NN"][k][0], pi["LR"][k][0]))[:top]
+    gp = np.arange(len(g))
+    fig, ax = plt.subplots(figsize=(7, 0.35 * len(g) + 1.5))
+    ax.barh(gp - 0.2, [pi["NN"][k][0] for k in g], 0.4, xerr=[pi["NN"][k][1] for k in g], label="NN", color="#d62728")
+    ax.barh(gp + 0.2, [pi["LR"][k][0] for k in g], 0.4, xerr=[pi["LR"][k][1] for k in g], label="LR", color="#1f77b4")
+    ax.set_yticks(gp); ax.set_yticklabels(g); ax.invert_yaxis(); ax.axvline(0, c="k", lw=0.6)
+    ax.set_xlabel("ROC AUC drop when feature is shuffled (validation)"); ax.set_title(title); ax.legend()
+    fig.tight_layout(); fig.savefig(path); plt.close(fig)
+
+
+def synthetic():
+    os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
+    csv = os.path.join(ROOT, "data", "synthetic_leads.csv")
+    gen, info = data.generate()
+    data.save_csv(gen, csv)
+    d = data.load_csv(csv)
+    X, names, groups = data.design_matrix(d)
+    y = d["replied"].astype(float)
+    print(f"[synthetic] {len(y)} SYNTHETIC leads, {X.shape[1]} inputs, replied={int(y.sum())} ({y.mean()*100:.2f}%)")
+    num_idx = [names.index(k) for k in data.NUMERIC]
+    out = experiment.run("synthetic", X, y, names, groups, num_idx, FIG)
+
+    # calibration table: benchmark rate vs expected (p_true) vs realized
+    p = info["p_true"]
+    calib = []
+    for col, levels in data.CATS.items():
+        if col == "department":
+            continue
+        for lv in levels:
+            m = d[col] == lv
+            if col == "channel":
+                src, bench = "lemlist", bm.CHANNEL_RATE[lv]
+            elif col == "industry":
+                src, bench = f"B2B Data Index: {bm.INDUSTRY_MAP[lv]}", bm.BDI_INDUSTRY[bm.INDUSTRY_MAP[lv]][1] / 100
+            else:
+                src, bench = f"B2B Data Index: {bm.SENIORITY_MAP[lv]}", bm.BDI_JOB_LEVEL[bm.SENIORITY_MAP[lv]][1] / 100
+            calib.append({"feature": col, "level": lv, "n": int(m.sum()), "source": src, "benchmark_rate": bench,
+                          "expected_rate": float(p[m].mean()), "realized_rate": float(y[m].mean())})
+    em = d["channel"] == "Email"
+    pe = np.sort(p[em])[::-1]
+    inst = {"email_avg_true_p": float(pe.mean()),
+            "email_top10pct_true_p": float(pe[: len(pe) // 10].mean()),
+            "email_top25pct_true_p": float(pe[: len(pe) // 4].mean())}
+
+    # calibration figure: relative rates (vs baseline level) benchmark vs synthetic
+    fig, axs = plt.subplots(1, 3, figsize=(13, 3.8))
+    for ax, col in zip(axs, ["channel", "industry", "seniority"]):
+        rows = [c for c in calib if c["feature"] == col]
+        x = np.arange(len(rows))
+        ax.bar(x - 0.27, [r["benchmark_rate"] * 100 for r in rows], 0.27, label="benchmark median", color="#999")
+        ax.bar(x, [r["expected_rate"] * 100 for r in rows], 0.27, label="synthetic expected", color="#2ca02c")
+        ax.bar(x + 0.27, [r["realized_rate"] * 100 for r in rows], 0.27, label="synthetic realized", color="#1f77b4")
+        ax.set_xticks(x); ax.set_xticklabels([r["level"] for r in rows], rotation=20); ax.set_ylabel("reply rate %")
+        ax.set_title(col + (" (lemlist)" if col == "channel" else " (B2B Data Index)"))
+    axs[0].set_yscale("log"); axs[0].legend(fontsize=7)
+    fig.suptitle("Calibration check. Industry/seniority: absolute levels differ by design, only ratios are matched", fontsize=9)
+    fig.tight_layout(); fig.savefig(f"{FIG}/calibration.png"); plt.close(fig)
+
+    # true weights vs LR coefficients (log-odds, numeric per 1 train std)
+    ind, sen = data.benchmark_offsets(); w = data.ASSUMED_WEIGHTS; sd = out["sd"]
+    true_lin = {"log_employees": (w["log_employees"] * sd[0], "assumed"),
+                "job_posts_90d": (w["job_posts_90d"] * sd[1], "assumed"),
+                "tech_fit": (w["tech_fit"] * sd[2], "assumed"),
+                "recent_funding": (w["recent_funding"], "assumed")}
+    for lv in data.INDUSTRIES[1:]: true_lin[f"industry={lv}"] = (ind[lv], "benchmark")
+    for lv in data.SENIORITIES[1:]: true_lin[f"seniority={lv}"] = (sen[lv], "benchmark")
+    for lv in data.DEPARTMENTS[1:]: true_lin[f"department={lv}"] = (w["department"][lv], "assumed")
+    true_lin["channel=LinkedIn"] = (info["intercepts"]["LinkedIn"] - info["intercepts"]["Email"], "benchmark")
+    coef = dict(zip(names, out["lr_model"].coef_[0]))
+    fig, axs = plt.subplots(1, 2, figsize=(13, 5.5))
+    order = list(true_lin); ypos = np.arange(len(order))
+    axs[0].barh(ypos - 0.2, [true_lin[k][0] for k in order], 0.4, label="TRUE generator weight", color="#999")
+    axs[0].barh(ypos + 0.2, [coef[k] for k in order], 0.4, label="LR coefficient", color="#1f77b4")
+    axs[0].set_yticks(ypos); axs[0].set_yticklabels([f"{k} [{true_lin[k][1]}]" for k in order])
+    axs[0].invert_yaxis(); axs[0].axvline(0, c="k", lw=0.6); axs[0].legend()
+    axs[0].set_title("Log-odds effects: true vs LR\n(numeric per 1 std; e^2, threshold, interaction not shown)")
+    pi = out["summary"]["permutation_importance_auc_drop"]
+    g = list(pi["NN"]); gp = np.arange(len(g))
+    axs[1].barh(gp - 0.2, [pi["NN"][k][0] for k in g], 0.4, xerr=[pi["NN"][k][1] for k in g], label="NN", color="#d62728")
+    axs[1].barh(gp + 0.2, [pi["LR"][k][0] for k in g], 0.4, xerr=[pi["LR"][k][1] for k in g], label="LR", color="#1f77b4")
+    axs[1].set_yticks(gp); axs[1].set_yticklabels(g); axs[1].invert_yaxis(); axs[1].legend()
+    axs[1].set_title("Permutation importance (ROC AUC drop, validation)")
+    fig.tight_layout(); fig.savefig(f"{FIG}/feature_effects.png"); plt.close(fig)
+
+    s = out["summary"]
+    s.update({"calibration": calib, "instantly_reference": inst, "channel_intercepts": info["intercepts"],
+              "true_log_odds_weights": {k: [float(v[0]), v[1]] for k, v in true_lin.items()},
+              "lr_coefficients": {k: float(v) for k, v in coef.items()}})
+    print("[synthetic] calibration (benchmark / expected / realized):")
+    for c in calib:
+        print(f"   {c['feature']}={c['level']:<14} {c['benchmark_rate']*100:6.2f}% {c['expected_rate']*100:6.2f}% {c['realized_rate']*100:6.2f}%")
+    print(f"[synthetic] email channel true-p: avg={inst['email_avg_true_p']*100:.2f}% "
+          f"top25%={inst['email_top25pct_true_p']*100:.2f}% top10%={inst['email_top10pct_true_p']*100:.2f}%")
+    return s
+
+
+def real():
+    if not os.path.exists(REAL_CSV):
+        print(f"[real] WARNING: {REAL_CSV} not found, skipping real-data check. "
+              "Run: python scripts/download_real_data.py")
+        return None
+    real_data.verify(REAL_CSV)
+    # split on the label only, then fit preprocessing statistics on train rows
+    _, y, _, _, _, _ = real_data.load(REAL_CSV)
+    split = experiment.stratified_split(y)
+    X, y, names, groups, num_idx, info = real_data.load(REAL_CSV, train_idx=split[0])
+    print(f"[real] X Education Leads.csv: {info['n']} rows, {X.shape[1]} inputs, converted={info['positives']} "
+          f"({info['positives']/info['n']*100:.2f}%)")
+    fdir = os.path.join(FIG, "real")
+    out = experiment.run("real: X Education", X, y, names, groups, num_idx, fdir, split=split)
+    importance_plot(out["summary"]["permutation_importance_auc_drop"], f"{fdir}/feature_importance.png",
+                    "Permutation importance, X Education (validation)", top=15)
+    s = out["summary"]; s["preprocessing"] = info
+    return s
 
 
 def main():
-    # 1) data
-    csv = os.path.join(ROOT, "data", "synthetic_leads.csv")
-    data.save_csv(data.generate(), csv)
-    d = data.load_csv(csv)
-    X, names, groups = data.design_matrix(d)
-    y = d["converted"].astype(float)
-    print(f"[data] {len(y)} SYNTHETIC leads, {X.shape[1]} columns after one-hot, positive rate {y.mean():.3f}")
-
-    # 2) split 70/30 (stratified), standardize numeric columns with TRAIN stats only
-    rng = np.random.default_rng(SPLIT_SEED)
-    tr, va = [], []
-    for c in (0, 1):
-        idx = rng.permutation(np.where(y == c)[0]); k = int(0.7 * len(idx))
-        tr += list(idx[:k]); va += list(idx[k:])
-    tr, va = np.array(sorted(tr)), np.array(sorted(va))
-    num_idx = [names.index(k) for k in data.NUMERIC]
-    mu, sd = X[tr][:, num_idx].mean(0), X[tr][:, num_idx].std(0)
-    Xs = X.copy(); Xs[:, num_idx] = (X[:, num_idx] - mu) / sd
-    Xtr, Xva, ytr, yva = Xs[tr], Xs[va], y[tr], y[va]
-    n_in = X.shape[1]
-
-    # 3) gradient check
-    rel, mx, npar = gradcheck.gradcheck(Xtr[:200], ytr[:200], n_hidden=N_HIDDEN, l2=L2)
-    status = "PASS" if rel < 1e-6 else "FAIL"
-    print(f"[gradcheck] params={npar} relative_error={rel:.3e} max_abs_diff={mx:.3e} -> {status}")
-    assert rel < 1e-6
-
-    # 4) train NN with full-batch GD
-    params = nn.init_params(n_in, N_HIDDEN, seed=0)
-    params, snaps, tr_hist, va_hist = nn.train_gd(params, Xtr, ytr, Xva, yva, lr=LR, epochs=EPOCHS, l2=L2)
-    print(f"[nn] snapshots={snaps.shape} final train loss={tr_hist[-1]:.4f} val loss={va_hist[-1]:.4f}")
-    nn_pred = lambda Z: nn.forward(params, Z)[0]
-
-    # 5) logistic regression baseline (scikit-learn)
-    lr = LogisticRegression(C=1e4, max_iter=5000).fit(Xtr, ytr)
-    lr_pred = lambda Z: lr.predict_proba(Z)[:, 1]
-
-    res = {"NN (2-layer, NumPy)": metrics.all_metrics(yva, nn_pred(Xva)),
-           "Logistic Regression (sklearn)": metrics.all_metrics(yva, lr_pred(Xva))}
-    tr_res = {"NN": metrics.all_metrics(ytr, nn_pred(Xtr)), "LR": metrics.all_metrics(ytr, lr_pred(Xtr))}
-    base_rate = yva.mean()
-    print(f"[metrics] validation set n={len(yva)}, base rate={base_rate:.3f}")
-    for m, r in res.items():
-        print("  %-30s " % m + "  ".join(f"{k}={v:.4f}" for k, v in r.items()))
-
-    # 6) loss landscape
-    final, dirs, coords, evr = landscape.pca_directions(snaps)
-    A, B, Z = landscape.loss_grid(final, dirs, coords, Xtr, ytr, n_in, N_HIDDEN, L2)
-    pl = landscape.path_loss(final, dirs, coords, Xtr, ytr, n_in, N_HIDDEN, L2)
-    print(f"[pca] explained variance PC1={evr[0]:.4f} PC2={evr[1]:.4f} total={evr[:2].sum():.4f}")
-
-    # 7) importances
-    pi_nn = metrics.permutation_importance(nn_pred, Xva, yva, groups)
-    pi_lr = metrics.permutation_importance(lr_pred, Xva, yva, groups)
-
-    # true weights on the same scale as the LR design (numeric: per 1 train-std)
-    w = data.TRUE_WEIGHTS
-    true_lin = {"log_employees": w["log_employees"] * sd[0],
-                "job_posts_90d": w["job_posts_90d"] * sd[1],
-                "tech_fit": w["tech_fit"] * sd[2],
-                "recent_funding": w["recent_funding"]}
-    for c in data.CATS:
-        for lv in data.CATS[c][1:]:
-            true_lin[f"{c}={lv}"] = w[c][lv]
-
-    # ---------- figures ----------
-    plt.rcParams.update({"figure.dpi": 130, "font.size": 9})
-    lr_tr_ll, lr_va_ll = tr_res["LR"]["log_loss"], res["Logistic Regression (sklearn)"]["log_loss"]
-    fig, ax = plt.subplots(figsize=(7, 4))
-    ax.plot(tr_hist, label="NN train (BCE + L2)"); ax.plot(va_hist, label="NN validation")
-    ax.axhline(lr_tr_ll, ls="--", c="gray", label="LR train (final)")
-    ax.axhline(lr_va_ll, ls=":", c="k", label="LR validation (final)")
-    ax.set_xlabel("GD step (full batch)"); ax.set_ylabel("loss"); ax.set_title("Loss curves (synthetic data)")
-    ax.legend(); fig.tight_layout(); fig.savefig(f"{FIG}/loss_curves.png"); plt.close(fig)
-
-    fig, ax = plt.subplots(figsize=(6.5, 5))
-    cs = ax.contourf(A, B, Z, levels=40, cmap="viridis"); fig.colorbar(cs, label="train loss")
-    ax.contour(A, B, Z, levels=20, colors="white", linewidths=0.4, alpha=0.5)
-    ax.plot(coords[:, 0], coords[:, 1], "r.-", ms=2, lw=1, label="GD path (projected)")
-    ax.plot(*coords[0], "wo", ms=7, mec="k", label="start"); ax.plot(*coords[-1], "r*", ms=13, mec="k", label="final")
-    ax.set_xlabel(f"PC1 ({evr[0]*100:.1f}% var)"); ax.set_ylabel(f"PC2 ({evr[1]*100:.1f}% var)")
-    ax.set_title("Loss landscape on PCA plane of GD trajectory"); ax.legend(loc="best")
-    fig.tight_layout(); fig.savefig(f"{FIG}/landscape_contour.png"); plt.close(fig)
-
-    fig = plt.figure(figsize=(7.5, 5.5)); ax = fig.add_subplot(111, projection="3d")
-    AA, BB = np.meshgrid(A, B)
-    ax.plot_surface(AA, BB, Z, cmap="viridis", alpha=0.75, linewidth=0, antialiased=True)
-    ax.plot(coords[:, 0], coords[:, 1], pl + 0.005, "r-", lw=2, label="GD path")
-    ax.scatter(*coords[0], pl[0], c="w", edgecolors="k", s=40); ax.scatter(*coords[-1], pl[-1], c="r", marker="*", s=120)
-    ax.set_xlabel("PC1"); ax.set_ylabel("PC2"); ax.set_zlabel("train loss"); ax.view_init(35, -60)
-    ax.set_title("Loss surface + GD path"); ax.legend()
-    fig.tight_layout(); fig.savefig(f"{FIG}/landscape_surface3d.png"); plt.close(fig)
-
-    from sklearn.metrics import roc_curve
-    fig, ax = plt.subplots(figsize=(5, 5))
-    for lab, p in [("NN", nn_pred(Xva)), ("LR", lr_pred(Xva))]:
-        fpr, tpr, _ = roc_curve(yva, p)
-        ax.plot(fpr, tpr, label=f"{lab} (AUC={metrics.all_metrics(yva, p)['roc_auc']:.3f})")
-    ax.plot([0, 1], [0, 1], "k--", lw=0.8); ax.set_xlabel("FPR"); ax.set_ylabel("TPR")
-    ax.set_title("ROC (validation)"); ax.legend(); fig.tight_layout(); fig.savefig(f"{FIG}/roc_curves.png"); plt.close(fig)
-
-    fig, axs = plt.subplots(1, 2, figsize=(12, 5.5))
-    order = list(true_lin.keys()); ypos = np.arange(len(order))
-    axs[0].barh(ypos - 0.2, [true_lin[k] for k in order], 0.4, label="TRUE generator weight", color="#999")
-    axs[0].barh(ypos + 0.2, [lr.coef_[0][names.index(k)] for k in order], 0.4, label="LR coefficient", color="#1f77b4")
-    axs[0].set_yticks(ypos); axs[0].set_yticklabels(order); axs[0].invert_yaxis(); axs[0].axvline(0, c="k", lw=0.6)
-    axs[0].set_title("Linear effects: true vs LR (numeric per 1 std,\nnonlinear terms not shown)"); axs[0].legend()
-    g = list(pi_nn.keys()); gp = np.arange(len(g))
-    axs[1].barh(gp - 0.2, [pi_nn[k][0] for k in g], 0.4, xerr=[pi_nn[k][1] for k in g], label="NN", color="#d62728")
-    axs[1].barh(gp + 0.2, [pi_lr[k][0] for k in g], 0.4, xerr=[pi_lr[k][1] for k in g], label="LR", color="#1f77b4")
-    axs[1].set_yticks(gp); axs[1].set_yticklabels(g); axs[1].invert_yaxis()
-    axs[1].set_title("Permutation importance (AUC drop, validation)"); axs[1].legend()
-    fig.tight_layout(); fig.savefig(f"{FIG}/feature_effects.png"); plt.close(fig)
-
-    out = {"gradcheck": {"relative_error": rel, "max_abs_diff": mx, "n_params": npar, "status": status},
-           "data": {"n": int(len(y)), "positive_rate": float(y.mean()), "n_train": int(len(tr)), "n_val": int(len(va)),
-                    "val_base_rate": float(base_rate)},
-           "validation_metrics": res, "train_metrics": tr_res,
-           "nn_final_loss": {"train": float(tr_hist[-1]), "val": float(va_hist[-1])},
-           "pca_explained_variance": [float(v) for v in evr[:5]],
-           "permutation_importance_nn": pi_nn, "permutation_importance_lr": pi_lr,
-           "true_linear_weights_std_scale": true_lin,
-           "lr_coefficients": dict(zip(names, map(float, lr.coef_[0]))),
-           "config": {"n_hidden": N_HIDDEN, "lr": LR, "epochs": EPOCHS, "l2": L2, "split_seed": SPLIT_SEED}}
+    results = {"synthetic": synthetic(), "real_x_education": real()}
     with open(os.path.join(ROOT, "results.json"), "w") as f:
-        json.dump(out, f, indent=2)
-    print("[done] figures/ and results.json written")
+        json.dump(results, f, indent=2)
+    print("[done] figures/, figures/real/ and results.json written")
 
 
 if __name__ == "__main__":
